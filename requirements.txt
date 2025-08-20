@@ -1,0 +1,21 @@
+# FastAPI and Server
+fastapi
+uvicorn[standard]
+python-multipart
+
+# AI Frameworks and Libraries
+sentence-transformers
+scikit-learn
+torch
+torchvision
+torchaudio
+# paddlepaddle
+# paddleocr
+
+# PDF and Data Processing
+# PyMuPDF
+# Pillow
+# tika
+# pydantic
+# fpdf
+google-generativeai
