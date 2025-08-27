@@ -202,3 +202,15 @@ async def process_and_rank(
 @app.get("/")
 def read_root():
     return {"message": "API is running. Use the /docs endpoint for details."}
+
+#start the server
+if __name__ == "__main__":
+    import uvicorn
+    
+    # Start the FastAPI server
+    uvicorn.run(
+        "app:app",  # app:app means the 'app' object from the 'app' module
+        host="0.0.0.0",  # Allow connections from any IP
+        port=8000,       # Port to run on
+        reload=True      # Auto-reload when code changes
+    )
