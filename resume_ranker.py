@@ -504,47 +504,82 @@ class SimpleJobProcessor:
 
 class SimpleMatcher:
     """Simplified matching logic"""
-    
+
+    def __init__(self):
+        # Load SBERT model once when matcher is initialized
+        try:
+            self.sbert_model = SentenceTransformer('all-MiniLM-L6-v2')
+        except Exception as e:
+            print(f"⚠️ Could not load SBERT model: {e}")
+            self.sbert_model = None
+
     def calculate_overall_match_score(self, resume: ResumeEntity, job_requirements: Dict, job_desc: str) -> Dict[str, float]:
         """Calculate matching scores"""
-        
+
         # Skill matching
         skill_score = self._calculate_skill_score(
-            resume.skills or [], 
+            resume.skills or [],
             job_requirements.get('required_skills', [])
         )
-        
+
         # Experience matching (simplified)
         exp_score = 0.5 if resume.experience else 0.0
-        
+
         # Education matching (simplified)
         edu_score = 0.7 if resume.education else 0.4
-        
-        # Overall score
-        overall_score = (skill_score * 0.4 + exp_score * 0.3 + edu_score * 0.3)
-        
+
+        # ✅ Semantic similarity using SBERT + cosine
+        if self.sbert_model:
+            # ---- FIX: Convert Experience objects into text ----
+            resume_experience_texts = []
+            if resume.experience:
+                for exp in resume.experience:
+                    if hasattr(exp, "title") and exp.title:
+                        resume_experience_texts.append(exp.title)
+                    if hasattr(exp, "company") and exp.company:
+                        resume_experience_texts.append(exp.company)
+                    if hasattr(exp, "description") and exp.description:
+                        resume_experience_texts.append(exp.description)
+
+            resume_text = " ".join(resume.skills or []) + " " + " ".join(resume_experience_texts)
+            jd_text = " ".join(job_requirements.get('required_skills', [])) + " " + job_desc
+
+            embeddings = self.sbert_model.encode([resume_text, jd_text])
+            semantic_sim = cosine_similarity([embeddings[0]], [embeddings[1]])[0][0]
+        else:
+            semantic_sim = 0.5  # fallback if model unavailable
+
+        # Overall score (now includes semantic similarity)
+        overall_score = (
+            skill_score * 0.2 +
+            exp_score * 0.15 +
+            edu_score * 0.15+
+            semantic_sim * 0.5
+        )
+
         return {
             'overall_score': overall_score,
             'skill_score': skill_score,
             'experience_score': exp_score,
             'education_score': edu_score,
-            'semantic_similarity': 0.5  # Default
+            'semantic_similarity': float(semantic_sim)
         }
-    
+
     def _calculate_skill_score(self, resume_skills: List[str], required_skills: List[str]) -> float:
         """Calculate skill matching score"""
         if not resume_skills or not required_skills:
             return 0.0
-        
+
         matches = 0
         for req_skill in required_skills:
             for resume_skill in resume_skills:
-                if (req_skill.lower() in resume_skill.lower() or 
+                if (req_skill.lower() in resume_skill.lower() or
                     resume_skill.lower() in req_skill.lower()):
                     matches += 1
                     break
-        
+
         return min(matches / len(required_skills), 1.0)
+
 
 class SimpleConfidenceCalculator:
     """Simplified confidence calculation"""
