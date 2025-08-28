@@ -23,6 +23,9 @@ from job_desc.job_pdf_generator import create_jd_pdf
 from job_desc.cv_pdf_generator import create_beautiful_pdf_from_json
 # from processing.cv_converter import convert_cvs_to_searchable_pdfs
 from gemini.gemini_processor import process_cv_with_gemini
+
+from core.resume_ranker_aarya import run_resume_ranker
+from core.resume_ranker_aarya import get_latest_upload_paths  
 # --- Setup ---
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -169,21 +172,30 @@ async def process_and_rank(
         
        
         jd_json_dict = job_description_object.dict()
+
+
         
-        rankings = rank_resumes(
-            model=ranker_model,
-            jd_json=jd_json_dict, # Pass the JD dictionary
-            cv_jsons=processed_cv_jsons # Pass the list of CV dictionaries
-        )
-        logger.info("Ranking complete.")
+        # --- resume_ranker.py integration ---
+        try:
+            # grab latest uploaded paths
+            job_file_path, resume_file_paths = get_latest_upload_paths("temp_uploads")
+
+            # run the ranking system
+            external_rankings = run_resume_ranker(
+                job_file_path=job_file_path,
+                resume_file_paths=resume_file_paths
+            )
+        except Exception as e:
+            logger.error(f"Resume ranker integration failed: {e}")
+            external_rankings = []
+
         
         return {
             "status": "success",
             "message": "Files processed and ranked successfully.",
             "successfully_processed_cvs": [p.name for p in final_paths_for_ranking],
             "failed_to_process": list(set(corrupted_files)),
-            "rankings": rankings,
-            # "structured_cvs": processed_cv_jsons
+            "external_rankings": external_rankings # from resume_ranker.py
         }
 
     except Exception as e:
