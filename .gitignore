@@ -12,5 +12,4 @@ venv2/
 logs/
 *.log
 
-# --- Temporary files ---
-temp_uploads/
+
