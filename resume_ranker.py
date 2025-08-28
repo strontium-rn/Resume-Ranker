@@ -1,22 +1,4 @@
 
-"""
-Fixed Resume Ranking System
-
-This is the corrected version of the resume ranking system that properly handles
-JSON files with .pdf extensions from OCR pipeline.
-
-Key fixes:
-1. Improved smart_file_loader that properly detects and parses JSON content
-2. Enhanced text-based extraction fallback for when JSON parsing fails
-3. Fixed entity extraction methods to handle actual JSON structure from OCR
-4. Better error handling and logging
-
-Usage:
-    python3 fixed_resume_ranker.py
-
-Note: Update the file paths in the main() function to point to the actual files.
-"""
-
 import re
 import json
 import os
@@ -549,7 +531,7 @@ class SimpleMatcher:
         else:
             semantic_sim = 0.5  # fallback if model unavailable
 
-        # Overall score (now includes semantic similarity)
+        # Overall score 
         overall_score = (
             skill_score * 0.2 +
             exp_score * 0.15 +
